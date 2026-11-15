@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=20260919-02">
+  <link rel="stylesheet" href="styles.css?v=20261115-01">
 </head>
 <body>
   <div class="auth-gate" id="authGate">
@@ -246,6 +246,7 @@
       <div class="subnav-tabs" role="tablist">
         <button class="subnav-tab active" data-racao-tab="racaoPanelCadastro" type="button" role="tab">Cadastro</button>
         <button class="subnav-tab" data-racao-tab="racaoPanelProjecao" type="button" role="tab">Programação</button>
+        <button class="subnav-tab" data-racao-tab="racaoPanelProjecaoData" type="button" role="tab">Projeção</button>
         <button class="subnav-tab" data-racao-tab="racaoPanelRelatorio" type="button" role="tab">Relatório</button>
         <button class="subnav-tab" data-racao-tab="racaoPanelPhaseFeeding" type="button" role="tab">Phase Feeding</button>
       </div>
@@ -343,8 +344,8 @@
             </div>
             <p class="chart-info-note projecao-planejadas-info" id="projecaoCargasPlanejadasInfo"></p>
             <div class="table-wrap">
-              <table><thead><tr><th>Carga</th><th>Fase</th><th>Quantidade</th></tr></thead>
-                <tbody id="projecaoCargasPlanejadasBody"><tr><td colspan="3">Selecione um integrado.</td></tr></tbody>
+              <table><thead><tr><th>Galpão</th><th id="projecaoCargasDataOuNumero">Data estimada</th><th>Fase</th><th>Quantidade</th></tr></thead>
+                <tbody id="projecaoCargasPlanejadasBody"><tr><td colspan="4">Selecione um integrado.</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -376,8 +377,8 @@
             </div>
             <p class="chart-info-note projecao-planejadas-info" id="projecaoCargasModalInfo"></p>
             <div class="table-wrap">
-              <table><thead><tr><th>Carga</th><th>Fase</th><th>Quantidade</th></tr></thead>
-                <tbody id="projecaoCargasModalBody"><tr><td colspan="3">Selecione um integrado.</td></tr></tbody>
+              <table><thead><tr><th>Galpão</th><th>Carga</th><th>Fase</th><th>Quantidade</th></tr></thead>
+                <tbody id="projecaoCargasModalBody"><tr><td colspan="4">Selecione um integrado.</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -464,6 +465,41 @@
           </div>
           <p class="form-error" id="racaoDetalheFormError" role="alert"></p>
           <div class="modal-actions"><button class="quiet-button" id="cancelRacaoDetalheModal" type="button">Cancelar</button><button class="primary-button" id="salvarRacaoDetalhe" type="button">Salvar animais</button></div>
+        </div>
+      </div>
+
+      <div class="racao-panel" id="racaoPanelProjecaoData" hidden>
+        <div class="control-panel racao-form-panel projection-report-panel">
+          <div class="panel-heading">
+            <div><span class="section-kicker">Relatório</span><h2>Ração prevista por data</h2></div>
+          </div>
+          <p class="chart-info-note">O relatório reúne as cargas programadas e as cargas sugeridas na Programação. As sugestões só aparecem quando há uma carga programada que permita calcular a data prevista.</p>
+          <div class="projection-report-filters">
+            <label class="field-label" for="projecaoDataFiltro">Data</label>
+            <input id="projecaoDataFiltro" type="date">
+            <label class="field-label" for="projecaoTipoFiltro">Tipo de ração</label>
+            <select id="projecaoTipoFiltro">
+              <option value="">Todos os tipos</option>
+              <option value="RSCA">RSCA</option>
+              <option value="RSC-1">RSC-1</option>
+              <option value="RSC-2">RSC-2</option>
+              <option value="RSC-3">RSC-3</option>
+              <option value="RST-2">RST-2</option>
+              <option value="RST-3">RST-3</option>
+            </select>
+          </div>
+        </div>
+        <div class="integrated-toolbar projection-report-toolbar">
+          <span class="integrated-total" id="projecaoDataTotal">Selecione uma data para ver a projeção.</span>
+        </div>
+        <div class="table-wrap integrated-table-wrap">
+          <table class="projection-report-table">
+            <thead><tr><th>Integrado</th><th>Cidade</th><th>Galpão</th><th>Data</th><th>Tipo de ração</th><th>Quantidade prevista (kg)</th><th>Origem</th></tr></thead>
+            <tbody id="projecaoDataTableBody"><tr><td colspan="7">Selecione uma data para ver os integrados com carga programada ou prevista.</td></tr></tbody>
+            <tfoot id="projecaoDataTotalFoot" hidden>
+              <tr class="relatorio-total-row"><td colspan="5">Total na data</td><td id="projecaoDataTotalKg">0 kg</td><td></td></tr>
+            </tfoot>
+          </table>
         </div>
       </div>
 
@@ -595,6 +631,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <script src="app.js?v=20260919-02"></script>
+  <script src="curva-arraçoamento.js?v=20261114-04"></script>
+  <script src="app.js?v=20261115-01"></script>
 </body>
 </html>

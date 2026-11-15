@@ -773,8 +773,9 @@ function renderProjecao() {
     return;
   }
   empty.hidden = true;
+  const farmGalpoes = getGalpoesByFarm(farm.name);
   const animals = galpaoFiltro
-    ? (getGalpoesByFarm(farm.name).find((galpao) => galpao.nome_galpao === galpaoFiltro)?.animais_alojados || 0)
+    ? (farmGalpoes.find((galpao) => galpao.nome_galpao === galpaoFiltro)?.animais_alojados || 0)
     : (farm.animals || 0);
   if (agendarButton) agendarButton.disabled = false;
   const farmPedidos = pedidos
@@ -782,12 +783,7 @@ function renderProjecao() {
     .sort(compareFeedOrders);
   const [rscaPhase, ...chartPhases] = FEED_PHASES;
   rscaInfo.textContent = `${rscaPhase.sigla} (${rscaPhase.label}): ${(animals * rscaPhase.kgPorAnimal).toLocaleString('pt-BR')} kg — apenas informativo, o alojamento é controlado por outro sistema.`;
-  const phaseData = chartPhases.map((phase) => {
-    const total = animals * phase.kgPorAnimal;
-    const programado = farmPedidos.filter((pedido) => pedido.fase === phase.sigla).reduce((sum, pedido) => sum + Number(pedido.quantidade_kg), 0);
-    const falta = Math.max(0, total - programado);
-    return { ...phase, total, programado, falta };
-  });
+  const phaseData = CurvaArracoamento.phaseProjection(chartPhases, animals, farmPedidos);
   const maxValue = Math.max(...phaseData.flatMap((phase) => [phase.total, phase.programado, phase.falta]), 1);
   const legend = '<div class="chart-legend"><span><i class="legend-total"></i>Total da fase</span><span><i class="legend-programado"></i>Programado</span><span><i class="legend-falta"></i>Falta enviar</span></div>';
   chart.innerHTML = legend + '<div class="chart-columns">' + phaseData.map((phase) => `<div class="chart-group"><div class="chart-vbars">${[['total', phase.total], ['programado', phase.programado], ['falta', phase.falta]].map(([kind, value]) => `<div class="chart-vbar"><span class="chart-bar-value">${value.toLocaleString('pt-BR')}</span><div class="chart-bar-track"><div class="chart-bar-fill fill-${kind}" style="height:${Math.round((value / maxValue) * 100)}%"></div></div></div>`).join('')}</div><div class="chart-group-label">${escapeHtml(phase.sigla)} · ${escapeHtml(phase.label)}</div></div>`).join('') + '</div>';
@@ -798,10 +794,84 @@ function renderProjecao() {
   document.getElementById('projecaoTotalCiclo').innerHTML = `${totalCiclo.toLocaleString('pt-BR')} <small>kg</small>`;
   document.getElementById('projecaoProgramada').innerHTML = `${programada.toLocaleString('pt-BR')} <small>kg</small>`;
   document.getElementById('projecaoRestante').innerHTML = `${restante.toLocaleString('pt-BR')} <small>kg</small>`;
-  renderProjecaoCargasPlanejadas(phaseData, farmPedidos);
+  renderProjecaoCargasPlanejadas(phaseData, farmPedidos, farm, farmGalpoes, galpaoFiltro);
 }
 
-function renderProjecaoCargasPlanejadas(phaseData, farmPedidos) {
+function getProjecaoDataRows(referenceDate, phaseFilter = '') {
+  const rows = [];
+  farms.forEach((farm) => {
+    const farmGalpoes = getGalpoesByFarm(farm.name);
+    const farmPedidos = pedidos.filter((pedido) => pedido.integrado_nome === farm.name);
+    farmPedidos.forEach((pedido) => {
+      if (pedido.data_entrega !== referenceDate || (phaseFilter && pedido.fase !== phaseFilter)) return;
+      rows.push({
+        integrated: farm.name,
+        city: farm.city || '',
+        barn: pedido.galpao || '',
+        date: pedido.data_entrega,
+        phase: pedido.fase || '',
+        quantity: Number(pedido.quantidade_kg),
+        source: 'Programada'
+      });
+    });
+
+    const scopes = farmGalpoes.length ? farmGalpoes.map((galpao) => galpao.nome_galpao) : [''];
+    scopes.forEach((barnName) => {
+      const { plans } = CurvaArracoamento.planSuggestedLoads(
+        FEED_PHASES.slice(1),
+        farm.animals || 0,
+        farmGalpoes,
+        farmPedidos,
+        barnName,
+        getMaxTruckLoadForScope(farm.name, barnName)
+      );
+      plans.forEach((plan) => plan.loads.forEach((load, index) => {
+        if (plan.dates[index] !== referenceDate || (phaseFilter && load.fase !== phaseFilter)) return;
+        rows.push({
+          integrated: farm.name,
+          city: farm.city || '',
+          barn: plan.name || '',
+          date: plan.dates[index],
+          phase: load.fase,
+          quantity: load.quantidade,
+          source: 'Carga sugerida'
+        });
+      }));
+    });
+  });
+  return rows.sort((first, second) =>
+    first.integrated.localeCompare(second.integrated, 'pt-BR', { sensitivity: 'base' })
+    || first.barn.localeCompare(second.barn, 'pt-BR', { sensitivity: 'base' })
+    || first.phase.localeCompare(second.phase, 'pt-BR', { sensitivity: 'base' }));
+}
+
+function renderProjecaoData() {
+  const body = document.getElementById('projecaoDataTableBody');
+  const total = document.getElementById('projecaoDataTotal');
+  const foot = document.getElementById('projecaoDataTotalFoot');
+  const date = document.getElementById('projecaoDataFiltro').value;
+  const phase = document.getElementById('projecaoTipoFiltro').value;
+  foot.hidden = true;
+  if (!date) {
+    total.textContent = 'Selecione uma data para ver a projeção.';
+    body.innerHTML = '<tr><td colspan="7">Selecione uma data para ver os integrados com carga programada ou prevista.</td></tr>';
+    return;
+  }
+  const rows = getProjecaoDataRows(date, phase);
+  if (!rows.length) {
+    total.textContent = '0 integrados';
+    body.innerHTML = '<tr><td colspan="7">Nenhuma carga programada ou prevista para os filtros selecionados.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map((row) => `<tr><td>${escapeHtml(row.integrated)}</td><td>${escapeHtml(row.city || '—')}</td><td>${escapeHtml(row.barn || '—')}</td><td>${formatDateBr(row.date)}</td><td>${escapeHtml(row.phase || '—')}</td><td>${row.quantity.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kg</td><td>${escapeHtml(row.source)}</td></tr>`).join('');
+  const totalKg = rows.reduce((sum, row) => sum + row.quantity, 0);
+  const totalFarms = new Set(rows.map((row) => row.integrated)).size;
+  total.textContent = `${totalFarms} integrado${totalFarms === 1 ? '' : 's'} · ${rows.length} carga${rows.length === 1 ? '' : 's'} · ${totalKg.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kg`;
+  document.getElementById('projecaoDataTotalKg').textContent = `${totalKg.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kg`;
+  foot.hidden = false;
+}
+
+function renderProjecaoCargasPlanejadas(phaseData, farmPedidos, farm = null, farmGalpoes = [], galpaoFiltro = '') {
   const body = document.getElementById('projecaoCargasPlanejadasBody');
   const pedidosBody = document.getElementById('projecaoPedidosPlanejadosBody');
   const pedidosTotal = document.getElementById('projecaoPedidosTotal');
@@ -814,6 +884,8 @@ function renderProjecaoCargasPlanejadas(phaseData, farmPedidos) {
   const visualizarButton = document.getElementById('openProjecaoCargasModal');
   const info = document.getElementById('projecaoCargasPlanejadasInfo');
   if (!body) return;
+  const mostrarDatas = !farmGalpoes.length || Boolean(galpaoFiltro);
+  document.getElementById('projecaoCargasDataOuNumero').textContent = mostrarDatas ? 'Data estimada' : 'Carga';
   if (visualizarButton) visualizarButton.disabled = !phaseData.length;
   if (pedidosTotal) pedidosTotal.textContent = `${farmPedidos.length} carga${farmPedidos.length === 1 ? '' : 's'}`;
   if (modalPedidosTotal) modalPedidosTotal.textContent = `${farmPedidos.length} carga${farmPedidos.length === 1 ? '' : 's'}`;
@@ -824,36 +896,37 @@ function renderProjecaoCargasPlanejadas(phaseData, farmPedidos) {
     modalPedidosBody.innerHTML = farmPedidos.map((pedido) => `<tr><td>${formatDateBrWithWeekday(pedido.data_entrega)}</td><td>${escapeHtml(pedido.galpao || '—')}</td><td>${escapeHtml(pedido.fase || '—')}</td><td>${Number(pedido.quantidade_kg).toLocaleString('pt-BR')} kg</td></tr>`).join('') || `<tr><td colspan="4">${phaseData.length ? 'Nenhuma carga agendada para este filtro.' : 'Selecione um integrado.'}</td></tr>`;
   }
   if (!phaseData.length) {
-    body.innerHTML = '<tr><td colspan="3">Selecione um integrado.</td></tr>';
+    body.innerHTML = '<tr><td colspan="4">Selecione um integrado.</td></tr>';
     if (total) total.textContent = '0 cargas · 0 kg';
-    if (modalBody) modalBody.innerHTML = '<tr><td colspan="3">Selecione um integrado.</td></tr>';
+    if (modalBody) modalBody.innerHTML = '<tr><td colspan="4">Selecione um integrado.</td></tr>';
     if (modalTotal) modalTotal.textContent = '0 cargas · 0 kg';
     if (info) info.textContent = '';
     if (modalInfo) modalInfo.textContent = '';
     return;
   }
-  const cargas = [];
-  const faseMaisAvancadaProgramada = farmPedidos.reduce((maisAvancada, pedido) => {
-    return Math.max(maisAvancada, phaseData.findIndex((phase) => phase.sigla === pedido.fase));
-  }, -1);
-  phaseData.forEach((phase, index) => {
-    if (index < faseMaisAvancadaProgramada) return;
-    let restante = Math.max(0, Number(phase.falta) || 0);
-    while (restante > 0) {
-      const quantidade = Math.min(maxTruckLoadKg, restante);
-      cargas.push({ fase: phase.sigla, quantidade });
-      restante = Math.round((restante - quantidade) * 100) / 100;
-    }
-  });
+  const agregado = farmGalpoes.length > 0 && !galpaoFiltro;
+  const { plans, warnings } = CurvaArracoamento.planSuggestedLoads(FEED_PHASES.slice(1), farm.animals, farmGalpoes, farmPedidos, galpaoFiltro, maxTruckLoadKg, agregado);
+  const cargas = plans.flatMap((plan) => plan.loads);
   const totalKg = cargas.reduce((sum, carga) => sum + carga.quantidade, 0);
   if (total) total.textContent = `${cargas.length} carga${cargas.length === 1 ? '' : 's'} · ${totalKg.toLocaleString('pt-BR')} kg`;
   if (modalTotal) modalTotal.textContent = `${cargas.length} carga${cargas.length === 1 ? '' : 's'} · ${totalKg.toLocaleString('pt-BR')} kg`;
-  const cargasHtml = cargas.map((carga, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(carga.fase)}</td><td>${carga.quantidade.toLocaleString('pt-BR')} kg</td></tr>`).join('') || '<tr><td colspan="3">Todas as fases já estão totalmente programadas.</td></tr>';
-  body.innerHTML = cargasHtml;
-  if (modalBody) modalBody.innerHTML = cargasHtml;
-  const textoInfo = 'Sugestões calculadas pelo saldo de cada fase. Ao agendar uma carga, o saldo e esta lista são atualizados; estas sugestões não são gravadas até serem agendadas.';
-  if (info) info.textContent = textoInfo;
-  if (modalInfo) modalInfo.textContent = textoInfo;
+  const vazio = '<tr><td colspan="4">Todas as fases já estão totalmente programadas.</td></tr>';
+  let numeroCarga = 0;
+  const cargasNumeradas = plans.map((plan) => {
+    if (!plan.loads.length && plan.error) return `<tr><td>${escapeHtml(plan.name || 'Total do integrado')}</td><td>—</td><td>—</td><td>—</td></tr>`;
+    return plan.loads.map((carga) => `<tr><td>${escapeHtml(plan.name || 'Total do integrado')}</td><td>${++numeroCarga}</td><td>${escapeHtml(carga.fase)}</td><td>${carga.quantidade.toLocaleString('pt-BR')} kg</td></tr>`).join('');
+  }).join('') || vazio;
+  body.innerHTML = mostrarDatas ? plans.map((plan) => {
+    if (!plan.loads.length && plan.error) return `<tr><td>${escapeHtml(plan.name || 'Total do integrado')}</td><td>Sem previsão</td><td>—</td><td>—</td></tr>`;
+    return plan.loads.map((carga, index) => `<tr><td>${escapeHtml(plan.name || 'Total do integrado')}</td><td>${plan.dates[index] ? formatDateBr(plan.dates[index]) : 'Sem previsão'}</td><td>${escapeHtml(carga.fase)}</td><td>${carga.quantidade.toLocaleString('pt-BR')} kg</td></tr>`).join('');
+  }).join('') || vazio : cargasNumeradas;
+  if (modalBody) modalBody.innerHTML = cargasNumeradas;
+  const errors = plans.filter((plan) => plan.error).map((plan) => `${plan.name || 'Total do integrado'}: ${plan.error}`);
+  const textoInfo = 'Datas teóricas por galpão, a partir de sua última entrega programada e do consumo médio diário da fase. Sem galpões cadastrados, usa o total do integrado. Cada duração é arredondada para baixo em dias completos. Não considera estoque existente, outras cargas, troca de fase durante o consumo ou prazo de entrega. Sugestões não são agendadas automaticamente.' + [...warnings, ...errors].map((message) => ` ${message}`).join('');
+  const modalErrors = plans.filter((plan) => plan.error && !plan.loads.length).map((plan) => `${plan.name || 'Total do integrado'}: ${plan.error}`);
+  const textoNumerado = `Sugestões calculadas pelo saldo de cada fase ${agregado ? 'para o total do integrado' : 'do filtro selecionado'}; não são agendadas automaticamente.` + [...warnings, ...modalErrors].map((message) => ` ${message}`).join('');
+  if (info) info.textContent = mostrarDatas ? textoInfo : `${textoNumerado} Selecione um galpão para ver a previsão de datas.`;
+  if (modalInfo) modalInfo.textContent = textoNumerado;
 }
 
 function compareFeedOrders(first, second) {
@@ -1060,6 +1133,7 @@ document.querySelectorAll('.subnav-tab').forEach((tab) => tab.addEventListener('
   document.querySelectorAll('.subnav-tab').forEach((item) => item.classList.toggle('active', item === tab));
   document.querySelectorAll('.racao-panel').forEach((panel) => { panel.hidden = panel.id !== tab.dataset.racaoTab; });
   if (tab.dataset.racaoTab === 'racaoPanelProjecao') { renderProjecaoOptions(); renderProjecaoGalpaoOptions(); renderProjecao(); }
+  if (tab.dataset.racaoTab === 'racaoPanelProjecaoData') renderProjecaoData();
   if (tab.dataset.racaoTab === 'racaoPanelRelatorio') renderRelatorioPedidos();
   if (tab.dataset.racaoTab === 'racaoPanelPhaseFeeding') { renderPhaseFeeding(); renderPhaseSimulation(); }
 }));
@@ -1067,6 +1141,8 @@ document.querySelectorAll('.subnav-tab').forEach((tab) => tab.addEventListener('
 document.getElementById('projecaoSelect').addEventListener('input', () => { renderProjecaoOptions(); renderProjecaoGalpaoOptions(); syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
 document.getElementById('projecaoSelect').addEventListener('change', () => { renderProjecaoGalpaoOptions(); syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
 document.getElementById('projecaoGalpaoSelect').addEventListener('change', () => { syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
+document.getElementById('projecaoDataFiltro').addEventListener('input', renderProjecaoData);
+document.getElementById('projecaoTipoFiltro').addEventListener('change', renderProjecaoData);
 const maxTruckLoadInput = document.getElementById('projecaoMaxCargaKg');
 maxTruckLoadInput.value = String(maxTruckLoadKg);
 maxTruckLoadInput.disabled = true;
@@ -1136,7 +1212,7 @@ async function exportProjecaoCargasPdf() {
   }
   if (cargas.length) {
     doc.text(`Cargas sugeridas · ${document.getElementById('projecaoCargasModalTotal').textContent}`, 14, startY + 4);
-    doc.autoTable({ startY: startY + 7, head: [['Carga', 'Fase', 'Quantidade']], body: cargas, styles: { fontSize: 9 }, headStyles });
+    doc.autoTable({ startY: startY + 7, head: [['Galpão', 'Carga', 'Fase', 'Quantidade']], body: cargas, styles: { fontSize: 9 }, headStyles });
   }
   const slug = resumo.split('·')[0].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'integrado';
   const filename = `cargas-${slug}-${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -1469,6 +1545,7 @@ async function loadAuthenticatedData() {
       renderProjecaoOptions();
       renderProjecaoGalpaoOptions();
       renderProjecao();
+      renderProjecaoData();
       renderRelatorioPedidos();
       authenticatedDataLoaded = true;
       return true;

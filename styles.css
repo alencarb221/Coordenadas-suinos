@@ -1066,6 +1066,35 @@ h2 {
   color: var(--teal);
   border-bottom-color: var(--teal);
 }
+.projection-report-panel .chart-info-note {
+  margin: 0 0 16px;
+}
+.projection-report-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(180px, 260px);
+  gap: 8px 14px;
+  align-items: center;
+}
+.projection-report-filters input,
+.projection-report-filters select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.projection-report-filters .field-label {
+  margin: 0;
+}
+.projection-report-toolbar {
+  margin-top: 16px;
+}
+.projection-report-table {
+  min-width: 980px;
+}
 .racao-panel[hidden] {
   display: none;
 }
@@ -2126,6 +2155,9 @@ tbody tr:last-child td {
     gap: 8px;
   }
   .projecao-columns {
+    grid-template-columns: 1fr;
+  }
+  .projection-report-filters {
     grid-template-columns: 1fr;
   }
   .metric-card {
