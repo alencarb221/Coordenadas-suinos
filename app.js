@@ -1,24 +1,61 @@
 const origin = [-26.7216162, -53.5273722];
 let farms = [];
 
-const map = L.map('map', { zoomControl: false }).setView(origin, 9);
-L.control.zoom({ position: 'bottomleft' }).addTo(map);
-const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' }).addTo(map);
-const satelliteRoadLayer = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { attribution: 'Road data &copy; Esri' }).addTo(map);
+const hasLeaflet = Boolean(window.L);
+const L = window.L || {
+  divIcon: (options) => options,
+  layerGroup: () => ({
+    clearLayers() {},
+    addTo() { return this; },
+    remove() { return this; },
+    addLayer() { return this; },
+  }),
+  marker: () => {
+    const marker = {
+      addTo() { return marker; },
+      bindTooltip() { return marker; },
+      remove() { return marker; },
+    };
+    return marker;
+  },
+  polyline: () => {
+    const polyline = {
+      addTo() { return polyline; },
+      remove() { return polyline; },
+      bringToFront() { return polyline; },
+    };
+    return polyline;
+  },
+  latLngBounds: (bounds) => bounds,
+};
+const emptyLayer = () => ({
+  clearLayers() {},
+  addTo() { return this; },
+  remove() { return this; },
+  addLayer() { return this; },
+});
+const map = hasLeaflet ? L.map('map', { zoomControl: false }).setView(origin, 9) : null;
+if (map) {
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' }).addTo(map);
+  L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { attribution: 'Road data &copy; Esri' }).addTo(map);
+}
 
-const originIcon = L.divIcon({ className: 'custom-pin origin-pin', html: '<span>F</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
-const primaryIcon = L.divIcon({ className: 'custom-pin primary-pin', html: '<span>A</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
-const possibilityIcon = L.divIcon({ className: 'custom-pin possibility-pin', html: '<span>+</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
-L.marker(origin, { icon: originIcon, zIndexOffset: 1000 }).addTo(map).bindTooltip('Fábrica de ração · São Miguel do Oeste', { permanent: true, direction: 'top', offset: [0, -14], className: 'selection-label' });
+const originIcon = L ? L.divIcon({ className: 'custom-pin origin-pin', html: '<span>F</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) : null;
+const primaryIcon = L ? L.divIcon({ className: 'custom-pin primary-pin', html: '<span>A</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) : null;
+const possibilityIcon = L ? L.divIcon({ className: 'custom-pin possibility-pin', html: '<span>+</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) : null;
+if (map) {
+  L.marker(origin, { icon: originIcon, zIndexOffset: 1000 }).addTo(map).bindTooltip('Fábrica de ração · São Miguel do Oeste', { permanent: true, direction: 'top', offset: [0, -14], className: 'selection-label' });
+}
 
-const cityLabelLayer = L.layerGroup();
+const cityLabelLayer = L ? L.layerGroup() : emptyLayer();
 let cityLabelData = [];
-map.on('zoomend moveend', renderVisibleCityLabels);
-const routeLayer = L.layerGroup().addTo(map);
-const selectionLayer = L.layerGroup().addTo(map);
-const possibilityLayer = L.layerGroup().addTo(map);
-const previewLayer = L.layerGroup().addTo(map);
-const manualPointLayer = L.layerGroup().addTo(map);
+if (map) map.on('zoomend moveend', renderVisibleCityLabels);
+const routeLayer = L ? L.layerGroup().addTo(map) : emptyLayer();
+const selectionLayer = L ? L.layerGroup().addTo(map) : emptyLayer();
+const possibilityLayer = L ? L.layerGroup().addTo(map) : emptyLayer();
+const previewLayer = L ? L.layerGroup().addTo(map) : emptyLayer();
+const manualPointLayer = L ? L.layerGroup().addTo(map) : emptyLayer();
 const farmOptions = document.getElementById('farmOptions');
 const primaryInput = document.getElementById('primary');
 const selectedList = document.getElementById('selectedList');
@@ -240,6 +277,7 @@ function renderCityLabels() {
 }
 
 function renderVisibleCityLabels() {
+  if (!map) return;
   cityLabelLayer.clearLayers();
   if (map.getZoom() < 9) {
     map.removeLayer(cityLabelLayer);
@@ -1105,7 +1143,7 @@ function showView(view) {
   if (view === 'integratedView') renderIntegratedTable();
   else if (view === 'racaoView') renderRacaoTable();
   else if (view === 'ocupacaoView') renderOcupacao();
-  else setTimeout(() => map.invalidateSize(), 0);
+  else if (map) setTimeout(() => map.invalidateSize(), 0);
 }
 
 document.querySelectorAll('.nav-item[data-view]').forEach((item) => item.addEventListener('click', (event) => {
@@ -1483,7 +1521,7 @@ function syncMapHeightWithMeasurement() {
   const measurementPanel = document.querySelector('.manual-distance-panel');
   if (!mapPanel || !measurementPanel) return;
   mapPanel.style.height = `${Math.round(measurementPanel.offsetHeight * 1.5)}px`;
-  requestAnimationFrame(() => map.invalidateSize());
+  if (map) requestAnimationFrame(() => map.invalidateSize());
 }
 
 syncMapHeightWithMeasurement();
@@ -1912,7 +1950,9 @@ function renderRouteDetails(stops, legs, direct, combined) {
   document.getElementById('analysisStatus').textContent = `${stops.length - 1} trecho${stops.length === 2 ? '' : 's'} calculado${stops.length === 2 ? '' : 's'}`;
 }
 
-document.getElementById('factoryButton').addEventListener('click', () => map.flyTo(origin, 11, { duration: .7 }));
+document.getElementById('factoryButton').addEventListener('click', () => {
+  if (map) map.flyTo(origin, 11, { duration: .7 });
+});
 
 document.getElementById('openInGoogleMaps').addEventListener('click', () => {
   const primaryFarm = findFarm(primaryInput.value);
@@ -2004,12 +2044,14 @@ document.getElementById('clearManualPoints').addEventListener('click', () => {
   renderManualDistance();
 });
 
-map.on('click', (event) => {
-  const targetKey = manualPointSelection || getNextManualPointKey();
-  setManualPointFromMap(targetKey, event.latlng);
-  renderManualDistance();
-  manualPointSelection = null;
-});
+if (map) {
+  map.on('click', (event) => {
+    const targetKey = manualPointSelection || getNextManualPointKey();
+    setManualPointFromMap(targetKey, event.latlng);
+    renderManualDistance();
+    manualPointSelection = null;
+  });
+}
 
 document.getElementById('clearRoute').addEventListener('click', () => {
   selected.length = 0;
@@ -2070,7 +2112,7 @@ document.getElementById('analyzeRoute').addEventListener('click', async () => {
     renderSuggestions(stops, combinedResult.geometry);
     if (alternativeResult) alternativeResult.layer.bringToFront();
     const routePoints = alternatePath || primaryPath;
-    map.fitBounds(L.latLngBounds(routePoints), { padding: [55, 55] });
+    if (map) map.fitBounds(L.latLngBounds(routePoints), { padding: [55, 55] });
     button.innerHTML = `<span>✓</span> ${alternatePath ? '2 rotas exibidas' : 'Rota exibida'}`;
     setTimeout(() => { button.innerHTML = '<span>✦</span> Analisar combinação'; }, 2200);
   } finally {
