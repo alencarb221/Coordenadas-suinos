@@ -835,13 +835,13 @@ function renderProjecao() {
   renderProjecaoCargasPlanejadas(phaseData, farmPedidos, farm, farmGalpoes, galpaoFiltro);
 }
 
-function getProjecaoDataRows(referenceDate, phaseFilter = '') {
+function getProjecaoDataRows(startDate, endDate, phaseFilter = '') {
   const rows = [];
   farms.forEach((farm) => {
     const farmGalpoes = getGalpoesByFarm(farm.name);
     const farmPedidos = pedidos.filter((pedido) => pedido.integrado_nome === farm.name);
     farmPedidos.forEach((pedido) => {
-      if (pedido.data_entrega !== referenceDate || (phaseFilter && pedido.fase !== phaseFilter)) return;
+      if (!pedido.data_entrega || pedido.data_entrega < startDate || pedido.data_entrega > endDate || (phaseFilter && pedido.fase !== phaseFilter)) return;
       rows.push({
         integrated: farm.name,
         city: farm.city || '',
@@ -864,7 +864,7 @@ function getProjecaoDataRows(referenceDate, phaseFilter = '') {
         getMaxTruckLoadForScope(farm.name, barnName)
       );
       plans.forEach((plan) => plan.loads.forEach((load, index) => {
-        if (plan.dates[index] !== referenceDate || (phaseFilter && load.fase !== phaseFilter)) return;
+        if (!plan.dates[index] || plan.dates[index] < startDate || plan.dates[index] > endDate || (phaseFilter && load.fase !== phaseFilter)) return;
         rows.push({
           integrated: farm.name,
           city: farm.city || '',
@@ -878,7 +878,8 @@ function getProjecaoDataRows(referenceDate, phaseFilter = '') {
     });
   });
   return rows.sort((first, second) =>
-    first.integrated.localeCompare(second.integrated, 'pt-BR', { sensitivity: 'base' })
+    first.date.localeCompare(second.date)
+    || first.integrated.localeCompare(second.integrated, 'pt-BR', { sensitivity: 'base' })
     || first.barn.localeCompare(second.barn, 'pt-BR', { sensitivity: 'base' })
     || first.phase.localeCompare(second.phase, 'pt-BR', { sensitivity: 'base' }));
 }
@@ -887,15 +888,21 @@ function renderProjecaoData() {
   const body = document.getElementById('projecaoDataTableBody');
   const total = document.getElementById('projecaoDataTotal');
   const foot = document.getElementById('projecaoDataTotalFoot');
-  const date = document.getElementById('projecaoDataFiltro').value;
+  const startDate = document.getElementById('projecaoDataInicio').value;
+  const endDate = document.getElementById('projecaoDataFim').value;
   const phase = document.getElementById('projecaoTipoFiltro').value;
   foot.hidden = true;
-  if (!date) {
-    total.textContent = 'Selecione uma data para ver a projeção.';
-    body.innerHTML = '<tr><td colspan="7">Selecione uma data para ver os integrados com carga programada ou prevista.</td></tr>';
+  if (!startDate || !endDate) {
+    total.textContent = 'Selecione as datas inicial e final para ver a projeção.';
+    body.innerHTML = '<tr><td colspan="7">Selecione as datas inicial e final para ver os integrados com carga programada ou prevista.</td></tr>';
     return;
   }
-  const rows = getProjecaoDataRows(date, phase);
+  if (endDate < startDate) {
+    total.textContent = 'A data final deve ser igual ou posterior à data inicial.';
+    body.innerHTML = '<tr><td colspan="7">Corrija o período selecionado.</td></tr>';
+    return;
+  }
+  const rows = getProjecaoDataRows(startDate, endDate, phase);
   if (!rows.length) {
     total.textContent = '0 integrados';
     body.innerHTML = '<tr><td colspan="7">Nenhuma carga programada ou prevista para os filtros selecionados.</td></tr>';
@@ -1179,7 +1186,8 @@ document.querySelectorAll('.subnav-tab').forEach((tab) => tab.addEventListener('
 document.getElementById('projecaoSelect').addEventListener('input', () => { renderProjecaoOptions(); renderProjecaoGalpaoOptions(); syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
 document.getElementById('projecaoSelect').addEventListener('change', () => { renderProjecaoGalpaoOptions(); syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
 document.getElementById('projecaoGalpaoSelect').addEventListener('change', () => { syncMaxTruckLoadForSelectedFarm(); renderProjecao(); });
-document.getElementById('projecaoDataFiltro').addEventListener('input', renderProjecaoData);
+document.getElementById('projecaoDataInicio').addEventListener('input', renderProjecaoData);
+document.getElementById('projecaoDataFim').addEventListener('input', renderProjecaoData);
 document.getElementById('projecaoTipoFiltro').addEventListener('change', renderProjecaoData);
 const maxTruckLoadInput = document.getElementById('projecaoMaxCargaKg');
 maxTruckLoadInput.value = String(maxTruckLoadKg);

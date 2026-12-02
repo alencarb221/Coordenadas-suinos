@@ -475,12 +475,13 @@
           </div>
           <p class="chart-info-note">O relatório reúne as cargas programadas e as cargas sugeridas na Programação. As sugestões só aparecem quando há uma carga programada que permita calcular a data prevista.</p>
           <div class="projection-report-filters">
-            <label class="field-label" for="projecaoDataFiltro">Data</label>
-            <input id="projecaoDataFiltro" type="date">
+            <label class="field-label" for="projecaoDataInicio">Data inicial</label>
+            <input id="projecaoDataInicio" type="date">
+            <label class="field-label" for="projecaoDataFim">Data final</label>
+            <input id="projecaoDataFim" type="date">
             <label class="field-label" for="projecaoTipoFiltro">Tipo de ração</label>
             <select id="projecaoTipoFiltro">
               <option value="">Todos os tipos</option>
-              <option value="RSCA">RSCA</option>
               <option value="RSC-1">RSC-1</option>
               <option value="RSC-2">RSC-2</option>
               <option value="RSC-3">RSC-3</option>
@@ -490,14 +491,14 @@
           </div>
         </div>
         <div class="integrated-toolbar projection-report-toolbar">
-          <span class="integrated-total" id="projecaoDataTotal">Selecione uma data para ver a projeção.</span>
+          <span class="integrated-total" id="projecaoDataTotal">Selecione as datas inicial e final para ver a projeção.</span>
         </div>
         <div class="table-wrap integrated-table-wrap">
           <table class="projection-report-table">
             <thead><tr><th>Integrado</th><th>Cidade</th><th>Galpão</th><th>Data</th><th>Tipo de ração</th><th>Quantidade prevista (kg)</th><th>Origem</th></tr></thead>
-            <tbody id="projecaoDataTableBody"><tr><td colspan="7">Selecione uma data para ver os integrados com carga programada ou prevista.</td></tr></tbody>
+            <tbody id="projecaoDataTableBody"><tr><td colspan="7">Selecione as datas inicial e final para ver os integrados com carga programada ou prevista.</td></tr></tbody>
             <tfoot id="projecaoDataTotalFoot" hidden>
-              <tr class="relatorio-total-row"><td colspan="5">Total na data</td><td id="projecaoDataTotalKg">0 kg</td><td></td></tr>
+              <tr class="relatorio-total-row"><td colspan="5">Total no período</td><td id="projecaoDataTotalKg">0 kg</td><td></td></tr>
             </tfoot>
           </table>
         </div>

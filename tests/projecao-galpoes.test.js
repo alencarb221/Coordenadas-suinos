@@ -85,7 +85,7 @@ test('sem galpões cadastrados, a previsão usa o total do integrado', () => {
 test('relatório de projeção combina cargas programadas com sugestões calculadas na programação', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   const start = source.indexOf('function getProjecaoDataRows(');
-  const end = source.indexOf('function renderProjecaoData(', start);
+  const end = source.indexOf('function renderProjecaoCargasPlanejadas(', start);
   assert.ok(start >= 0 && end > start);
   const barns = [{ integrado_nome: 'Fazenda B', nome_galpao: 'G1', animais_alojados: 500 }];
   const context = {
@@ -110,12 +110,12 @@ test('relatório de projeção combina cargas programadas com sugestões calcula
     getMaxTruckLoadForScope() { return 18000; }
   };
   vm.runInNewContext(source.slice(start, end), context);
-  const scheduled = JSON.parse(JSON.stringify(context.getProjecaoDataRows('2026-11-14', 'RSC-1')));
+  const scheduled = JSON.parse(JSON.stringify(context.getProjecaoDataRows('2026-11-14', '2026-11-14', 'RSC-1')));
   assert.deepEqual(scheduled.map(({ integrated, barn, quantity, source }) => ({ integrated, barn, quantity, source })), [
     { integrated: 'Fazenda A', barn: '', quantity: 18000, source: 'Programada' },
     { integrated: 'Fazenda B', barn: 'G1', quantity: 9000, source: 'Programada' }
   ]);
-  const suggested = context.getProjecaoDataRows('2026-11-23', 'RSC-1');
+  const suggested = context.getProjecaoDataRows('2026-11-23', '2026-11-23', 'RSC-1');
   assert.equal(suggested.length, 2);
   assert.equal(suggested[0].integrated, 'Fazenda A');
   assert.equal(suggested[0].quantity, 18000);
@@ -123,4 +123,40 @@ test('relatório de projeção combina cargas programadas com sugestões calcula
   assert.equal(suggested[1].integrated, 'Fazenda B');
   assert.equal(suggested[1].barn, 'G1');
   assert.equal(suggested[1].quantity, 13500);
+
+  const period = context.getProjecaoDataRows('2026-11-14', '2026-11-23', 'RSC-1');
+  assert.equal(period.length, 4);
+  assert.deepEqual(Array.from(period, (row) => row.date), ['2026-11-14', '2026-11-14', '2026-11-23', '2026-11-23']);
+  assert.equal(context.getProjecaoDataRows('2026-11-15', '2026-11-22', 'RSC-1').length, 0);
+  assert.equal(context.getProjecaoDataRows('2026-11-14', '2026-11-23', 'RSC-2').length, 0);
+
+  const elements = new Map();
+  context.document = { getElementById(id) {
+    if (!elements.has(id)) elements.set(id, { value: '', innerHTML: '', textContent: '', hidden: false });
+    return elements.get(id);
+  } };
+  context.escapeHtml = String;
+  context.formatDateBr = (value) => value.split('-').reverse().join('/');
+  const element = (id) => context.document.getElementById(id);
+  element('projecaoDataInicio').value = '2026-11-14';
+  context.renderProjecaoData();
+  assert.match(element('projecaoDataTotal').textContent, /datas inicial e final/);
+  assert.equal(element('projecaoDataTotalFoot').hidden, true);
+
+  element('projecaoDataFim').value = '2026-11-13';
+  context.renderProjecaoData();
+  assert.match(element('projecaoDataTotal').textContent, /data final deve ser/);
+  assert.equal(element('projecaoDataTotalFoot').hidden, true);
+
+  element('projecaoDataFim').value = '2026-11-23';
+  element('projecaoTipoFiltro').value = 'RSC-1';
+  context.renderProjecaoData();
+  assert.match(element('projecaoDataTotal').textContent, /2 integrados · 4 cargas · 58\.500 kg/);
+  assert.equal(element('projecaoDataTotalKg').textContent, '58.500 kg');
+  assert.equal(element('projecaoDataTotalFoot').hidden, false);
+
+  element('projecaoTipoFiltro').value = 'RSC-2';
+  context.renderProjecaoData();
+  assert.match(element('projecaoDataTableBody').innerHTML, /Nenhuma carga/);
+  assert.equal(element('projecaoDataTotalFoot').hidden, true);
 });

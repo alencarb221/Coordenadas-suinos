@@ -48,7 +48,7 @@ Essa é uma simulação teórica: usa a data programada como hipótese de entreg
 
 ### Relatório de projeção por data
 
-Em **Programação de ração → Projeção**, filtre uma data e, opcionalmente, o tipo de ração. O relatório reúne os pedidos já programados nessa data e as cargas sugeridas calculadas na aba **Programação**. As sugestões seguem as mesmas fases, animais, galpões, pedidos programados, limite de carga e regra de estimativa de datas usados no planejamento. O relatório mostra a quantidade de cada carga e sua origem; as estimativas dependem de uma carga programada que permita calcular a próxima data.
+Em **Programação de ração → Projeção**, selecione as datas inicial e final e, opcionalmente, o tipo de ração. O período inclui as duas datas; para consultar um único dia, selecione a mesma data nos dois campos. O relatório reúne os pedidos já programados no período e as cargas sugeridas calculadas na aba **Programação**. As sugestões seguem as mesmas fases, animais, galpões, pedidos programados, limite de carga e regra de estimativa de datas usados no planejamento. O relatório mostra a quantidade de cada carga e sua origem; as estimativas dependem de uma carga programada que permita calcular a próxima data.
 
 Conceitos utilizados
 
