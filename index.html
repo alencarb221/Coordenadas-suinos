@@ -18,16 +18,26 @@
       <p class="eyebrow">Área privada</p>
       <h1>Entrar no sistema</h1>
       <p class="auth-subtitle" id="authSubtitle">Entre com seu e-mail e senha para acessar a aplicação.</p>
-      <form id="loginForm">
+      <form id="loginForm" autocomplete="on">
         <label class="auth-label" for="loginEmail">E-mail</label>
-        <input id="loginEmail" list="loginEmailHistory" type="email" autocomplete="username" required>
+        <input id="loginEmail" name="username" list="loginEmailHistory" type="email" autocomplete="username" required>
         <datalist id="loginEmailHistory"></datalist>
         <div class="login-email-options" id="loginEmailOptions" hidden></div>
         <label class="auth-label" for="loginPassword">Senha</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <div class="password-field">
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          <button class="password-toggle" id="toggleLoginPassword" type="button" aria-label="Mostrar senha" aria-controls="loginPassword" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+              <path class="password-eye-slash" d="m3 3 18 18"></path>
+            </svg>
+          </button>
+        </div>
         <p class="form-error" id="loginFormError" role="alert"></p>
         <button class="primary-button" id="loginButton" type="submit">Entrar</button>
         <button class="auth-link" id="forgotPasswordButton" type="button">Esqueci minha senha</button>
+        <button class="auth-link" id="retryStartupButton" type="button" hidden>Recarregar página</button>
       </form>
       <form id="recoveryRequestForm" hidden>
         <p class="auth-form-note">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>
@@ -627,12 +637,10 @@
   </div>
   <script src="assets/leaflet/leaflet.js"></script>
   <script src="dados-integrados.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="curva-arraçoamento.js?v=20261114-04"></script>
-  <script src="app.js?v=20261121-01"></script>
+  <script src="supabase-loader.js?v=20261222-01"></script>
 </body>
 </html>

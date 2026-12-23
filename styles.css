@@ -87,6 +87,47 @@
   outline: 2px solid rgba(228, 123, 88, 0.25);
   border-color: var(--coral);
 }
+.password-field {
+  position: relative;
+}
+.auth-card .password-field input {
+  padding-right: 48px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+}
+.password-toggle:hover {
+  color: var(--teal-dark);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid rgba(228, 123, 88, 0.55);
+}
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.password-eye-slash {
+  transition: opacity 0.15s ease;
+}
+.password-toggle.is-visible .password-eye-slash {
+  opacity: 0;
+}
 .login-email-options {
   display: flex;
   flex-wrap: wrap;
@@ -130,6 +171,9 @@
   color: var(--teal);
   font-size: 11px;
   font-weight: 700;
+}
+.auth-link[hidden] {
+  display: none;
 }
 .auth-link:hover {
   color: var(--coral);

@@ -1580,6 +1580,16 @@ document.getElementById('loginEmailOptions').addEventListener('click', (event) =
   if (option) document.getElementById('loginEmail').value = option.dataset.email;
 });
 
+document.getElementById('toggleLoginPassword').addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const password = document.getElementById('loginPassword');
+  const isVisible = password.type === 'password';
+  password.type = isVisible ? 'text' : 'password';
+  button.classList.toggle('is-visible', isVisible);
+  button.setAttribute('aria-pressed', String(isVisible));
+  button.setAttribute('aria-label', isVisible ? 'Ocultar senha' : 'Mostrar senha');
+});
+
 async function loadAuthenticatedData() {
   if (!managementAuthenticated) return false;
   if (authenticatedDataLoaded) return true;
