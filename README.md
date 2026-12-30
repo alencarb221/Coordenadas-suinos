@@ -36,7 +36,7 @@ A aplicação considera como oportunidade no trajeto os integrados posicionados 
 
 ### Previsão das cargas sugeridas
 
-Em **Programação de ração → Programação**, selecione um integrado com animais cadastrados. Se houver galpões, selecione um galpão para exibir as datas estimadas das cargas sugeridas; em “Todos os galpões”, as sugestões são numeradas. Sem galpões cadastrados, a previsão continua disponível para o total do integrado. A previsão é recalculada ao criar, editar ou excluir um pedido.
+Em **Programação de ração → Programação**, selecione um integrado com animais cadastrados. Se houver galpões, selecione um galpão para exibir as datas estimadas das cargas sugeridas; em “Todos os galpões”, as sugestões são numeradas. Sem galpões cadastrados, a previsão continua disponível para o total do integrado. A previsão é recalculada ao criar, editar ou excluir um pedido. Ao enviar um agendamento, o botão fica bloqueado para evitar duplicidades; se a confirmação não chegar em 20 segundos, confira a lista de cargas antes de tentar novamente, pois o resultado pode não ter sido confirmado pela tela.
 
 O consumo por animal é a média dos valores diários da fase na `Arquivos/TABELA ATUALIZADA ARRAÇOAMENTO - Tabela_04042025.csv`. O consumo diário é essa média multiplicada pelos animais do galpão; a duração é a quantidade da carga dividida por esse consumo. Se não há galpões cadastrados, cargas sem galpão usam o total de animais do integrado. O consumo começa no início da data de entrega programada; a data de reposição é o dia em que a carga se esgotaria, usando dias completos e arredondando para baixo.
 

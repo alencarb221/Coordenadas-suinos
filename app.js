@@ -1298,6 +1298,8 @@ document.getElementById('projecaoPedidoModal').addEventListener('click', (event)
 
 document.getElementById('projecaoPedidoForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  if (submitButton?.disabled) return;
   const farmName = getProjecaoFarmName();
   const farm = farms.find((item) => item.name === farmName);
   const galpao = document.getElementById('projecaoPedidoGalpao').value;
@@ -1306,15 +1308,63 @@ document.getElementById('projecaoPedidoForm').addEventListener('submit', async (
   const quantidade = Number(document.getElementById('projecaoPedidoQuantidade').value);
   const observacao = document.getElementById('projecaoPedidoObservacao').value.trim();
   const error = document.getElementById('projecaoPedidoFormError');
+  error.textContent = '';
   if (!farm) { error.textContent = 'Selecione um integrado na projeção.'; return; }
   if (getGalpoesByFarm(farm.name).length && !galpao) { error.textContent = 'Selecione o galpão.'; return; }
   if (!data) { error.textContent = 'Informe a data da entrega.'; return; }
   if (!fase) { error.textContent = 'Informe o tipo de ração.'; return; }
   if (!Number.isFinite(quantidade) || quantidade <= 0) { error.textContent = 'Informe uma quantidade de ração válida.'; return; }
-  const { data: inserted, error: insertError } = await supabaseClient.from('pedidos_racao').insert({ integrado_nome: farm.name, galpao: galpao || null, data_entrega: data, fase, quantidade_kg: quantidade, observacao: observacao || null }).select().single();
-  if (insertError) {
-    console.error('Erro ao agendar carga de ração:', insertError);
-    error.textContent = `Não foi possível agendar a carga. Detalhes: ${insertError.message}`;
+
+  if (!supabaseClient) {
+    error.textContent = 'Não foi possível conectar ao sistema. Atualize a página e tente novamente.';
+    return;
+  }
+
+  const originalButtonText = submitButton?.textContent;
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = 'Agendando...';
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 20000);
+  let inserted;
+  try {
+    const result = await supabaseClient
+      .from('pedidos_racao')
+      .insert({ integrado_nome: farm.name, galpao: galpao || null, data_entrega: data, fase, quantidade_kg: quantidade, observacao: observacao || null })
+      .select()
+      .single()
+      .abortSignal(controller.signal);
+    if (timedOut) {
+      error.textContent = 'A solicitação demorou demais e o resultado não foi confirmado. Verifique a lista de cargas antes de tentar novamente.';
+      return;
+    }
+    if (result.error) {
+      console.error('Erro ao agendar carga de ração:', result.error);
+      error.textContent = `Não foi possível agendar a carga. Detalhes: ${result.error.message}`;
+      return;
+    }
+    inserted = result.data;
+  } catch (requestError) {
+    console.error('Erro ao enviar agendamento da carga de ração:', requestError);
+    error.textContent = timedOut
+      ? 'A solicitação demorou demais e o resultado não foi confirmado. Verifique a lista de cargas antes de tentar novamente.'
+      : `Não foi possível enviar o agendamento. Verifique sua conexão e tente novamente.${requestError?.message ? ` Detalhes: ${requestError.message}` : ''}`;
+    return;
+  } finally {
+    clearTimeout(timeout);
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalButtonText;
+    }
+  }
+
+  if (!inserted) {
+    error.textContent = 'O sistema não confirmou o agendamento. Verifique a lista de cargas antes de tentar novamente.';
     return;
   }
   pedidos.unshift(inserted);

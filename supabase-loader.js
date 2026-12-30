@@ -42,7 +42,7 @@ async function startApplication() {
       throw new Error('As configurações do Supabase não foram encontradas.');
     }
 
-    await loadScript('app.js?v=20261222-02');
+    await loadScript('app.js?v=20261230-01');
   } catch (error) {
     console.error('Não foi possível inicializar a aplicação:', error);
     document.getElementById('authSubtitle').textContent =

@@ -58,7 +58,7 @@ test('falls back to the second SDK CDN before loading config and app', async () 
     primaryUrl,
     'https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js',
     'supabase-config.js',
-    'app.js?v=20261222-02',
+    'app.js?v=20261230-01',
   ]);
 });
 
